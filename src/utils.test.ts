@@ -10,6 +10,7 @@ import {
   escapeHtml,
   externalUrl,
   imageLinkPath,
+  moveToFront,
   imageSrcPath,
   isMarkdownPath,
   joinPath,
@@ -585,5 +586,21 @@ describe("rfc3339Local", () => {
 
   it("月日と時分秒を 2 桁に揃える", () => {
     expect(rfc3339Local(new Date(2026, 0, 3, 4, 5, 6))).toMatch(/^2026-01-03T04:05:06/);
+  });
+});
+
+describe("moveToFront", () => {
+  it("既にある要素を先頭へ移す", () => {
+    expect(moveToFront(["a", "b", "c"], "c")).toEqual(["c", "a", "b"]);
+  });
+
+  it("無い要素は先頭に足す", () => {
+    expect(moveToFront(["a", "b"], "x")).toEqual(["x", "a", "b"]);
+  });
+
+  it("元の配列は変えない", () => {
+    const list = ["a", "b"];
+    moveToFront(list, "b");
+    expect(list).toEqual(["a", "b"]);
   });
 });

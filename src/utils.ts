@@ -142,6 +142,12 @@ export function boundedCache<T>(limit: number): BoundedCache<T> {
 }
 
 // パス末尾のフォルダ/ファイル名を取り出す（Windows/Unix 両対応）。
+// 最近使った順の一覧で、item を先頭へ移す（無ければ先頭に足す）。元の配列は変えない。
+export const moveToFront = <T>(list: readonly T[], item: T): T[] => [
+  item,
+  ...list.filter((x) => x !== item),
+];
+
 export const baseName = (p: string): string =>
   p
     .replace(/[\\/]+$/, "")

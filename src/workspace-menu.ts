@@ -4,6 +4,7 @@ import { openMenuUnder, type MenuItem } from "./context-menu";
 import { openFolder, openTerminal, openWorkspaceInNewWindow } from "./note-actions";
 import { setWorkspace, chooseWorkspaceFolder, removeWorkspaceFromHistory } from "./workspace";
 import { baseName } from "./utils";
+import { readWorkspaces } from "./prefs";
 import { t } from "./i18n";
 
 // ============================================================================
@@ -72,6 +73,8 @@ export function toggleWsMenu(show?: boolean): void {
     void chooseWorkspaceFolder();
   });
 
+  // 別ウィンドウで開いたワークスペースの順番も反映するため、保存済みの一覧を読み直す。
+  state.workspaces = readWorkspaces();
   wsMenuEl.replaceChildren(...state.workspaces.map(wsRow), el("div", "ws-sep"), choose);
   wsMenuEl.hidden = false;
 }

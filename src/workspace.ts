@@ -12,7 +12,7 @@ import { listenOpenFiles } from "./open-files";
 import { openInNewWindow } from "./note-actions";
 import { isMainWindow } from "./app-window";
 import { showErrorFor } from "./errors";
-import { dirName } from "./utils";
+import { dirName, moveToFront } from "./utils";
 import {
   readWorkspaces,
   writeWorkspaces,
@@ -29,9 +29,11 @@ import { t } from "./i18n";
 // ============================================================================
 // 切替メニューの見た目は workspace-menu.ts が持つ。ここは状態と永続化だけを扱う。
 
+// 開いたワークスペースを履歴の先頭へ移す（一覧は最近開いた順）。
+// 一覧は全ウィンドウで共有しているので、手元の古い一覧ではなく保存済みのものに
+// 重ねる（別ウィンドウで開いた分を書き戻しで消さないように）。
 function registerWorkspace(path: string): void {
-  if (state.workspaces.includes(path)) return;
-  state.workspaces.unshift(path);
+  state.workspaces = moveToFront(readWorkspaces(), path);
   writeWorkspaces(state.workspaces);
 }
 
@@ -39,7 +41,7 @@ function registerWorkspace(path: string): void {
 // 開いているワークスペースは対象外（起動時の復元で registerWorkspace が戻すため）。
 export function removeWorkspaceFromHistory(path: string): void {
   if (path === state.workspace) return;
-  state.workspaces = state.workspaces.filter((w) => w !== path);
+  state.workspaces = readWorkspaces().filter((w) => w !== path);
   writeWorkspaces(state.workspaces);
 }
 
