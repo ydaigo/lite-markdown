@@ -1,4 +1,6 @@
 import {
+  btnBack,
+  btnForward,
   btnNew,
   btnNewLabel,
   btnSearch,
@@ -35,6 +37,8 @@ import { updateModeLabel, updateTitle } from "./view-modes";
 const TIPS: [HTMLElement, MsgKey, boolean?][] = [
   [btnSidebar, "tipSidebar"],
   [btnSearch, "tipSearch"],
+  [btnBack, "tipBack", true],
+  [btnForward, "tipForward", true],
   [btnTheme, "tipTheme"],
   [btnToggle, "tipToggleMode"],
   [btnUpdate, "tipUpdate"],

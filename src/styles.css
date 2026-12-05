@@ -157,6 +157,14 @@ body {
   transform: translateY(1px);
 }
 
+/* 戻る / 進む先が無いとき。 */
+.tb-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: none;
+  transform: none;
+}
+
 .tb-btn.tb-text {
   border: 1px solid var(--border);
 }

@@ -18,6 +18,8 @@ export const titlebarEl = $<HTMLElement>("titlebar");
 export const btnSidebar = $<HTMLButtonElement>("btn-sidebar");
 export const btnSearch = $<HTMLButtonElement>("btn-search");
 export const btnSettings = $<HTMLButtonElement>("btn-settings");
+export const btnBack = $<HTMLButtonElement>("btn-back");
+export const btnForward = $<HTMLButtonElement>("btn-forward");
 export const btnToggle = $<HTMLButtonElement>("btn-toggle");
 export const btnTheme = $<HTMLButtonElement>("btn-theme");
 // 更新が見つかるまで hidden。表示と操作は updater.ts が持つ。

@@ -1,5 +1,7 @@
 import { appWindow } from "./app-window";
 import {
+  btnBack,
+  btnForward,
   btnNew,
   btnSearch,
   btnSettings,
@@ -13,8 +15,8 @@ import {
   winMin,
   wsBtn,
 } from "./dom";
-import { state, notify } from "./store";
-import { newNote, openNoteByName } from "./notes";
+import { state, notify, subscribe } from "./store";
+import { newNote, openNoteByName, navigate, canNavigate } from "./notes";
 import { setNoteLinkHandler } from "./preview";
 import { flushSave, scheduleSave } from "./autosave";
 import { setMode, toggleMode, toggleSearch, toggleSidebar } from "./view-modes";
@@ -53,6 +55,13 @@ btnSettings.addEventListener("click", () => {
   toggleSettings();
 });
 btnToggle.addEventListener("click", () => toggleMode());
+btnBack.addEventListener("click", () => void navigate("back"));
+btnForward.addEventListener("click", () => void navigate("forward"));
+// メモの切り替え・削除・一覧の更新はどれも notify を通るので、そのたびに押せるかを見直す。
+subscribe(() => {
+  btnBack.disabled = !canNavigate("back");
+  btnForward.disabled = !canNavigate("forward");
+});
 btnTheme.addEventListener("click", () => toggleTheme());
 
 // ウィンドウ操作（自作タイトルバー）

@@ -1,7 +1,7 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { homeDir, join } from "@tauri-apps/api/path";
 import { state, notify } from "./store";
-import { refreshNotes, selectNote, newNote, commitCurrent } from "./notes";
+import { refreshNotes, selectNote, newNote, commitCurrent, clearNavHistory } from "./notes";
 import { topNote } from "./pins";
 import { showEmptyState } from "./view-modes";
 import { watchWorkspace } from "./sync";
@@ -55,6 +55,7 @@ export async function setWorkspace(path: string, preferNote?: string): Promise<v
   await mkdirSafe(path);
   state.workspace = path;
   state.currentPath = null;
+  clearNavHistory();
   writeCurrentWorkspace(path);
   registerWorkspace(path);
   updateWsName();

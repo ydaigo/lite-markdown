@@ -14,12 +14,17 @@ import { withErrorNotice, showToast } from "./errors";
 import { isMarkdownPath, joinPath, rfc3339Local } from "./utils";
 import { FRONT_MATTER_TEMPLATE } from "./constants";
 import { t } from "./i18n";
+import { NavHistory, type NavDir } from "./nav-history";
+
+// 戻る / 進むの履歴。ワークスペースを開き直すたびに空にする（パスが別物になるため）。
+const navHistory = new NavHistory();
 
 // 一覧から取り除くときはピンも一緒に落とす（消えたメモの記録を残さない）。
 // store の removeNote から呼ばないのは、pins が store を参照していて循環するため。
 const forgetNote = (path: string): void => {
   removeNote(path);
   unpin(path);
+  navHistory.forget(path);
 };
 
 // ============================================================================
@@ -81,7 +86,13 @@ export async function refreshNotes(stamps?: Map<string, number>): Promise<void> 
 
 // 読み込んだ本文を画面へ出し、記録・一覧・タイトルをまとめて揃える。
 // 表示の出し分け（編集/プレビューどちらを見せるか・フォーカス）は setMode に任せる。
-function showNote(path: string, text: string, mode = state.mode): void {
+// 離れるメモは移動履歴へ積む。nav を渡したときは戻る / 進むでの移動として扱う。
+// 呼び出し側は commitCurrent を済ませているので、空メモを捨てた直後なら
+// currentPath は null で、捨てたメモは履歴に残らない。
+function showNote(path: string, text: string, mode = state.mode, nav?: NavDir): void {
+  const from = state.currentPath;
+  if (nav) navHistory.commit(nav, path, from);
+  else navHistory.visit(from, path);
   state.currentPath = path;
   setDoc(text);
   writeLastNote(state.workspace, path);
@@ -111,7 +122,7 @@ export async function commitCurrent(): Promise<void> {
   state.currentPath = null;
 }
 
-export async function selectNote(path: string): Promise<void> {
+export async function selectNote(path: string, nav?: NavDir): Promise<void> {
   if (path === state.currentPath) return;
   await commitCurrent();
   // 読めたときに showNote が currentPath を差し替える（失敗したら元のメモに留まる）。
@@ -123,8 +134,21 @@ export async function selectNote(path: string): Promise<void> {
     notify();
     return;
   }
-  showNote(path, text);
+  showNote(path, text, state.mode, nav);
 }
+
+// 戻る / 進むで開けるのは、一覧にまだあって今開いていないメモだけ。
+const navigable = (path: string): boolean =>
+  path !== state.currentPath && state.notes.some((n) => n.path === path);
+
+export const canNavigate = (dir: NavDir): boolean => navHistory.target(dir, navigable) !== null;
+
+export async function navigate(dir: NavDir): Promise<void> {
+  const target = navHistory.target(dir, navigable);
+  if (target) await selectNote(target, dir);
+}
+
+export const clearNavHistory = (): void => navHistory.clear();
 
 // ファイル名（例: note-1784965179337.md）でメモを開く。プレビュー内リンクの入口。
 // selectNote は絶対パス前提で、読めなかったときも黙って留まるため、必ず一覧から
