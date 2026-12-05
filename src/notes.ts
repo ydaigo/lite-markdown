@@ -1,11 +1,11 @@
 import { readDir, readTextFile, writeTextFile, remove } from "@tauri-apps/plugin-fs";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { NoteMeta } from "./store";
-import { state, notify, sortNotes, removeNote, findNoteByName } from "./store";
+import { state, notify, sortNotes, removeNote, findNote, findNoteByName } from "./store";
 import { emptyEl } from "./dom";
 import { getDoc, setDoc } from "./editor";
 import { flushSave, cancelScheduledSave } from "./autosave";
-import { setMode, showEmptyState, updateTitle } from "./view-modes";
+import { setMode, closeCurrentNote, updateTitle } from "./view-modes";
 import { deriveMeta, isBlankNote } from "./meta";
 import { statMtime } from "./fs-utils";
 import { writeLastNote, readFrontMatterEnabled } from "./prefs";
@@ -139,7 +139,7 @@ export async function selectNote(path: string, nav?: NavDir): Promise<void> {
 
 // 戻る / 進むで開けるのは、一覧にまだあって今開いていないメモだけ。
 const navigable = (path: string): boolean =>
-  path !== state.currentPath && state.notes.some((n) => n.path === path);
+  path !== state.currentPath && findNote(path) !== undefined;
 
 export const canNavigate = (dir: NavDir): boolean => navHistory.target(dir, navigable) !== null;
 
@@ -189,12 +189,8 @@ export async function deleteNote(path: string): Promise<void> {
     state.currentPath = null;
     // 次に開くのは表示順の先頭（ピンがあればそれ）。
     const next = topNote(state.notes);
-    if (next) {
-      await selectNote(next.path);
-    } else {
-      showEmptyState();
-      void updateTitle();
-    }
+    if (next) await selectNote(next.path);
+    else closeCurrentNote();
   }
   notify();
 }

@@ -68,18 +68,28 @@ export const writeCurrentWorkspace = (path: string): void =>
   localStorage.setItem(KEY.currentWorkspace, path);
 
 // ============================================================================
+// ワークスペースごとの値
+// ============================================================================
+// ワークスペースのパスをキーにしたマップを 1 つのキーへ JSON で保存する。
+// undefined を書くとキーごと落とす（既定と同じ意味の値や空の値を残さない）。
+const readPerWorkspace = <T>(key: string, workspace: string): T | undefined =>
+  readJSON<Record<string, T>>(key, {})[workspace];
+
+function writePerWorkspace<T>(key: string, workspace: string, value: T | undefined): void {
+  const map = readJSON<Record<string, T>>(key, {});
+  if (value === undefined) delete map[workspace];
+  else map[workspace] = value;
+  writeJSON(key, map);
+}
+
+// ============================================================================
 // 最後に開いたメモ（ワークスペースごと）
 // ============================================================================
-type LastNoteMap = Record<string, string>;
-
 export const readLastNote = (workspace: string): string | undefined =>
-  readJSON<LastNoteMap>(KEY.lastNote, {})[workspace];
+  readPerWorkspace<string>(KEY.lastNote, workspace);
 
-export function writeLastNote(workspace: string, notePath: string): void {
-  const map = readJSON<LastNoteMap>(KEY.lastNote, {});
-  map[workspace] = notePath;
-  writeJSON(KEY.lastNote, map);
-}
+export const writeLastNote = (workspace: string, notePath: string): void =>
+  writePerWorkspace(KEY.lastNote, workspace, notePath);
 
 // ============================================================================
 // 画像の保存先（ワークスペースごと）
@@ -87,60 +97,40 @@ export function writeLastNote(workspace: string, notePath: string): void {
 // 保存先は絶対パス、プレフィックスは本文に書くパスの頭。どちらもワークスペースごとに
 // 持つ。Hugo の記事フォルダと普段のメモ帳とで置き場所も公開 URL も違うため。
 // 未設定なら undefined を返す。既定に倒す・正規化するのは呼び出し側（utils.ts）。
-type PathMap = Record<string, string>;
-
+// 空文字を渡すと未設定に戻す。
 export const readImageDir = (workspace: string): string | undefined =>
-  readJSON<PathMap>(KEY.imageDir, {})[workspace];
+  readPerWorkspace<string>(KEY.imageDir, workspace);
 
 export const writeImageDir = (workspace: string, dir: string): void =>
-  writePerWorkspace(KEY.imageDir, workspace, dir);
+  writePerWorkspace(KEY.imageDir, workspace, dir || undefined);
 
 export const readImageUrlPrefix = (workspace: string): string | undefined =>
-  readJSON<PathMap>(KEY.imageUrlPrefix, {})[workspace];
+  readPerWorkspace<string>(KEY.imageUrlPrefix, workspace);
 
 export const writeImageUrlPrefix = (workspace: string, prefix: string): void =>
-  writePerWorkspace(KEY.imageUrlPrefix, workspace, prefix);
-
-// 空文字を渡すとキーごと落として未設定に戻す（既定と同じ意味の値を残さない）。
-function writePerWorkspace(key: string, workspace: string, value: string): void {
-  const map = readJSON<PathMap>(key, {});
-  if (value) map[workspace] = value;
-  else delete map[workspace];
-  writeJSON(key, map);
-}
+  writePerWorkspace(KEY.imageUrlPrefix, workspace, prefix || undefined);
 
 // ============================================================================
 // 新規メモに front matter を付けるか（ワークスペースごと）
 // ============================================================================
 // 既定は無効。Hugo の記事フォルダでだけ入れたいもので、普段のメモ帳では邪魔なため。
-type FlagMap = Record<string, boolean>;
-
+// 既定と同じ意味の false は保存しない。
 export const readFrontMatterEnabled = (workspace: string): boolean =>
-  readJSON<FlagMap>(KEY.frontMatter, {})[workspace] === true;
+  readPerWorkspace<boolean>(KEY.frontMatter, workspace) === true;
 
-export function writeFrontMatterEnabled(workspace: string, on: boolean): void {
-  const map = readJSON<FlagMap>(KEY.frontMatter, {});
-  if (on) map[workspace] = true;
-  else delete map[workspace]; // 既定と同じ意味の false は残さない
-  writeJSON(KEY.frontMatter, map);
-}
+export const writeFrontMatterEnabled = (workspace: string, on: boolean): void =>
+  writePerWorkspace(KEY.frontMatter, workspace, on || undefined);
 
 // ============================================================================
 // ピン留めしたメモ（ワークスペースごと）
 // ============================================================================
-type PinMap = Record<string, string[]>;
-
 // 別ウィンドウでの変更を storage イベントで拾う側が、対象のキーか判定するのに使う。
 // 値の読み書きはこのモジュールに閉じたまま、キー名だけを渡す。
 export const PINNED_KEY: string = KEY.pinned;
 
 export const readPins = (workspace: string): string[] =>
-  readJSON<PinMap>(KEY.pinned, {})[workspace] ?? [];
+  readPerWorkspace<string[]>(KEY.pinned, workspace) ?? [];
 
 // ピンが無くなったワークスペースはキーごと落とす（空配列を残さない）。
-export function writePins(workspace: string, paths: string[]): void {
-  const map = readJSON<PinMap>(KEY.pinned, {});
-  if (paths.length) map[workspace] = paths;
-  else delete map[workspace];
-  writeJSON(KEY.pinned, map);
-}
+export const writePins = (workspace: string, paths: string[]): void =>
+  writePerWorkspace(KEY.pinned, workspace, paths.length ? paths : undefined);

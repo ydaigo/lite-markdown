@@ -1,9 +1,9 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { homeDir, join } from "@tauri-apps/api/path";
-import { state, notify } from "./store";
+import { state, notify, findNote } from "./store";
 import { refreshNotes, selectNote, newNote, commitCurrent, clearNavHistory } from "./notes";
 import { topNote } from "./pins";
-import { showEmptyState } from "./view-modes";
+import { closeCurrentNote } from "./view-modes";
 import { watchWorkspace } from "./sync";
 import { updateWsName } from "./sidebar";
 import { mkdirSafe } from "./fs-utils";
@@ -67,7 +67,7 @@ export async function setWorkspace(path: string, preferNote?: string): Promise<v
   } catch (e) {
     // 消えたフォルダや権限のないフォルダを選んだ場合の保護。
     state.notes = [];
-    showEmptyState();
+    closeCurrentNote();
     notify();
     showErrorFor(t("cannotOpenFolder"), e);
     return;
@@ -75,7 +75,7 @@ export async function setWorkspace(path: string, preferNote?: string): Promise<v
 
   const last = preferNote ?? readLastNote(path);
   const top = topNote(state.notes);
-  if (last && state.notes.some((n) => n.path === last)) {
+  if (last && findNote(last)) {
     await selectNote(last);
   } else if (top) {
     // 前回開いていたメモが無ければ、表示順の先頭（ピンがあればそれ）を開く。

@@ -9,8 +9,8 @@ import { t } from "./i18n";
 // 開始記号の次から本文とみなす（全体をメタデータ扱いにしてタイトルを空にするより、
 // 1 行ずらすほうが実害が少ない）。この場合はメタデータではないので title も返さない。
 function readFrontMatter(lines: string[]): { start: number; title: string } {
-  const fence = lines[0]?.trim();
-  if (fence !== "---" && fence !== "+++") return { start: 0, title: "" };
+  const fence = openingFence(lines);
+  if (!fence) return { start: 0, title: "" };
   const end = closingFenceLine(lines, fence);
   if (end < 0) return { start: 1, title: "" };
   let title = "";
@@ -28,6 +28,12 @@ function readFrontMatter(lines: string[]): { start: number; title: string } {
   return { start: end + 1, title };
 }
 
+// 1 行目が front matter の開始記号（YAML の --- / TOML の +++）ならその記号を返す。
+function openingFence(lines: string[]): string | null {
+  const fence = lines[0]?.trim();
+  return fence === "---" || fence === "+++" ? fence : null;
+}
+
 // front matter を閉じている行の番号。囲みが成立していなければ -1。
 function closingFenceLine(lines: string[], fence: string): number {
   for (let i = 1; i < lines.length; i++) if (lines[i].trim() === fence) return i;
@@ -40,8 +46,8 @@ function closingFenceLine(lines: string[], fence: string): number {
 // （deriveMeta は 1 行ずらすが、こちらは消してしまうと本文が丸ごと消えかねない）。
 export function stripFrontMatter(text: string): string {
   const lines = text.split(/\r?\n/);
-  const fence = lines[0]?.trim();
-  if (fence !== "---" && fence !== "+++") return text;
+  const fence = openingFence(lines);
+  if (!fence) return text;
   const end = closingFenceLine(lines, fence);
   return end < 0 ? text : lines.slice(end + 1).join("\n");
 }

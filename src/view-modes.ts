@@ -37,14 +37,17 @@ export function updateModeLabel(): void {
   btnToggle.textContent = state.mode === "preview" ? t("editLabel") : t("previewLabel");
 }
 
-// メモが無い / 開けないときの表示に切り替える。
-export function showEmptyState(): void {
+// 開いているメモを閉じ、メモが無い / 開けないときの表示に切り替える
+// （削除・外部での削除・ワークスペースを開けなかったとき）。
+export function closeCurrentNote(): void {
+  state.currentPath = null;
   setDoc("");
   editorEl.hidden = true;
   emptyEl.hidden = false;
   // プレビュー中に開いていたメモが消えた場合（削除・外部での削除）に、
   // 幅のつまみだけが残らないようにする。
   setPreviewResizerVisible(false);
+  void updateTitle();
 }
 
 // ============================================================================

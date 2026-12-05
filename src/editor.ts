@@ -121,20 +121,13 @@ const view = new EditorView({
       // 画像の貼り付け対応
       EditorView.domEventHandlers({
         paste: (event, v) => {
-          const items = event.clipboardData?.items;
-          if (!items) return false;
-          for (let i = 0; i < items.length; i++) {
-            const it = items[i];
-            if (it.kind === "file" && it.type.startsWith("image/")) {
-              const file = it.getAsFile();
-              if (file) {
-                event.preventDefault();
-                imagePasteHandler?.(file, v);
-                return true;
-              }
-            }
-          }
-          return false;
+          const file = Array.from(event.clipboardData?.items ?? [])
+            .find((it) => it.kind === "file" && it.type.startsWith("image/"))
+            ?.getAsFile();
+          if (!file) return false;
+          event.preventDefault();
+          imagePasteHandler?.(file, v);
+          return true;
         },
       }),
     ],

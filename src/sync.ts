@@ -1,10 +1,10 @@
 import { readTextFile, watch, type UnwatchFn, type WatchEvent } from "@tauri-apps/plugin-fs";
-import { state, notify } from "./store";
+import { state, notify, findNote } from "./store";
 import { adoptDoc, getDoc } from "./editor";
 import { listNoteStamps, refreshNotes } from "./notes";
 import { hasPendingSave } from "./autosave";
 import { renderPreview } from "./preview";
-import { showEmptyState, updateTitle } from "./view-modes";
+import { closeCurrentNote } from "./view-modes";
 import { statMtime } from "./fs-utils";
 import { isMarkdownPath } from "./utils";
 import { WATCH_DEBOUNCE_MS, SYNC_FALLBACK_INTERVAL_MS } from "./constants";
@@ -36,11 +36,9 @@ async function adoptCurrentNote(): Promise<void> {
   const path = state.currentPath;
   if (!path || hasPendingSave()) return;
 
-  if (!state.notes.some((n) => n.path === path)) {
+  if (!findNote(path)) {
     // 外で削除された。編集中ではないので閉じる。
-    state.currentPath = null;
-    showEmptyState();
-    void updateTitle();
+    closeCurrentNote();
     return;
   }
 

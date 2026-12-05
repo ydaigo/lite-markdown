@@ -33,10 +33,7 @@ pub fn allow_dir(app: AppHandle, path: String) -> Result<(), String> {
 // 実行ファイルなら起動させられるため。
 #[tauri::command]
 pub fn open_dir(app: AppHandle, path: String) -> Result<(), String> {
-    let dir = Path::new(&path);
-    if !dir.is_dir() || is_package(dir) {
-        return Err(format!("not a directory: {path}"));
-    }
+    ensure_dir(&path)?;
     app.opener()
         .open_path(path, None::<&str>)
         .map_err(|e| e.to_string())
@@ -46,11 +43,16 @@ pub fn open_dir(app: AppHandle, path: String) -> Result<(), String> {
 // （渡されたパスをそのままコマンドへ流すため、ここで絞っておく）。
 #[tauri::command]
 pub fn open_terminal(path: String) -> Result<(), String> {
-    let dir = Path::new(&path);
+    spawn_terminal(ensure_dir(&path)?)
+}
+
+// 中身を見せてよいフォルダだけを通す（ファイルや .app などのパッケージは断る）。
+fn ensure_dir(path: &str) -> Result<&Path, String> {
+    let dir = Path::new(path);
     if !dir.is_dir() || is_package(dir) {
         return Err(format!("not a directory: {path}"));
     }
-    spawn_terminal(dir).map_err(|e| e.to_string())
+    Ok(dir)
 }
 
 // macOS は Terminal.app を使う。「既定のターミナル」を知る仕組みが OS に無いため、
